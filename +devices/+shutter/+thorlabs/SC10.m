@@ -13,8 +13,10 @@ classdef SC10 < devices.shutter.Shutter
 
         function sendCommand(obj, command)
             obj.assertNotDisposed();
+            flush(obj.SerialPort);
             writeline(obj.SerialPort, command);
-            while readline(obj.SerialPort) ~= ">"; end % wait that the controller gets ready
+            while readline(obj.SerialPort) ~= command; end
+            while ~(read(obj.SerialPort,1,'char') == '>' && read(obj.SerialPort,1,'char') == ' '); end % wait that the controller gets ready
         end
 
         function resultValue = parseResponse(~,responseText)
@@ -25,28 +27,27 @@ classdef SC10 < devices.shutter.Shutter
             obj.assertNotDisposed();
             flush(obj.SerialPort);
             writeline(obj.SerialPort,command);
+            while readline(obj.SerialPort) ~= command; end
             while true
                 line = readline(obj.SerialPort);
-                if line == "" || line == ">"
-                    continue;
-                elseif startsWith(line,"Command error")
+                if startsWith(line,"Command error")
                     error("SC10 / communication error : "+line);
                 end
                 result = obj.parseResponse(line);
                 break;
             end
-            while readline(obj.SerialPort) ~= ">"; end
+            while ~(read(obj.SerialPort,1,'char') == '>' && read(obj.SerialPort,1,'char') == ' '); end
         end
     end
 
     methods(Access = public)
         function obj = SC10(portname)
             obj.SerialPort = serialport(portname,9600);
-            configureTerminator(obj.SerialPort,"CR/LF","CR");
+            configureTerminator(obj.SerialPort,"CR","CR");
             pause(0.5);
             
-            writeline(obj.SerialPort,"");
-            if readline(obj.SerialPort) ~= "Command error CMD_NOT_DEFINED" || readline(obj.SerialPort) ~= ">"
+            writeline(obj.SerialPort,"Hello");
+            if readline(obj.SerialPort)~="Hello" || ~startsWith(readline(obj.SerialPort),"Command error CMD_NOT_DEFINED")
                 obj.dispose();
                 error("The shutter send unexpected responses, this device might not be sc10");
             end
