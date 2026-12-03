@@ -39,6 +39,12 @@ classdef QuantumEntanglePhaseMap < handle
                 power = 1
             end
             obj.Positions_um = [obj.Positions_um;[x_um,y_um,z_um,power]];
+
+            wavelength_um = obj.WaveLength_nm * 10^(-3);
+            if abs(x_um * obj.XPixelPitch_um / (wavelength_um*obj.FocalLength_um)) > 0.5 ...
+                    || abs(y_um * obj.YPixelPitch_um / (wavelength_um*obj.FocalLength_um)) > 0.5
+                warning("This spot might exceed maximum frequency limit of SLM, so this spot might not be concentrated well in focal plane")
+            end
         end
         function phasearray = getPhaseArray(obj)
             modulationArray = zeros(obj.YSize,obj.XSize);
