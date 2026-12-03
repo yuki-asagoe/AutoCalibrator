@@ -46,16 +46,23 @@ classdef SC30 < devices.shutter.Shutter
         end
 
         function sendCommand(obj,command)
+            obj.flushInput();
             writeline(obj.SerialPort,command);
+            while true
+                c = read(obj.SerialPort,1,"char");
+                if c == '>' || c == '!'
+                    break;
+                end
+            end
         end
 
         function resultValue = sendCommandAndGetResult(obj,command)
             obj.flushInput();
-            obj.sendCommand(command);
+            writeline(obj.SerialPort,command);
             % SC30 sends empty line at start of response
             while true
                 line = readline(obj.SerialPort);
-                if line == "" || line == ">"
+                if line == "" || line == ">" || line == "!"
                     continue;
                 end
                 [resultValue, commandName] = obj.parseResponse(line);
@@ -103,7 +110,7 @@ classdef SC30 < devices.shutter.Shutter
                 channel int32
                 open logical
             end
-            obj.assertCurrentModeIs(devices.shutter.thorlabs.Mode.Manual);
+            obj.setMode(devices.shutter.thorlabs.Mode.Manual);
             obj.enable(channel,open);
         end
 
@@ -130,10 +137,12 @@ classdef SC30 < devices.shutter.Shutter
 
         function unlock(obj)
             obj.sendCommand("unlocked=1");
+            pause(0.5);
         end
         
         function lock(obj)
             obj.sendCommand("unlocked=0");
+            pause(0.5);
         end
 
         function unlocked = isUnlocked(obj)
@@ -217,10 +226,13 @@ classdef SC30 < devices.shutter.Shutter
             );
         end
 
-        function mode = setMode(obj,mode)
-            arguments
+        function setMode(obj,mode)
+            arguments(Input)
                 obj devices.shutter.thorlabs.SC30
                 mode devices.shutter.thorlabs.Mode
+            end
+            if obj.getMode() == mode
+                return
             end
             unlocked = obj.isUnlocked();
             obj.sendCommand("mode="+double(mode));

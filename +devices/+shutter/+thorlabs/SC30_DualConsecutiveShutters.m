@@ -26,8 +26,8 @@ classdef SC30_DualConsecutiveShutters < devices.shutter.Shutter
                 obj.sc30.setInternalModeParameters(1,openTime,closeTime,repetition);
                 obj.sc30.setInternalModeParameters(2,openTime,closeTime,repetition);
                 obj.sc30.enableSyncDelayed("Internal",delayTime);
-                obj.sc30.setMode("Internal");
             end
+            obj.sc30.setMode("Internal");
         end
 
         function start(obj)
@@ -39,13 +39,11 @@ classdef SC30_DualConsecutiveShutters < devices.shutter.Shutter
         end
 
         function openShutter(obj)
-            obj.sc30.setMode("Manual");
             obj.sc30.openShutter(1);
             obj.sc30.openShutter(2);
         end
 
         function closeShutter(obj)
-            obj.sc30.setMode("Manual");
             obj.sc30.closeShutter(1);
             obj.sc30.closeShutter(2);
         end
